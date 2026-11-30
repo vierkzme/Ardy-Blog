@@ -14,7 +14,24 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     ssr: {
-      noExternal: ['sanitize-html', 'htmlparser2'],
+      noExternal: [
+        'sanitize-html',
+        'htmlparser2',
+        'domelementtype',
+        'domhandler',
+        'domutils',
+        'dom-serializer',
+        'entities',
+        'escape-string-regexp',
+        'is-plain-object',
+        'launder',
+        'dayjs',
+        'parse-srcset',
+        'postcss',
+        'nanoid',
+        'picocolors',
+        'source-map-js',
+      ],
     },
   },
 });
