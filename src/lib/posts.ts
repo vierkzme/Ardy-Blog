@@ -1,7 +1,7 @@
 import { and, count, desc, eq, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { posts, type Post, type PostStatus } from '../db/schema';
-import { calculateReadingStats } from './markdown';
+import { calculateReadingStats } from './reading-time';
 import { normalizeTags, type PostPayloadInput } from './validation';
 
 export class SlugConflictError extends Error {
