@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Pagination from '../../components/Pagination.astro';
+import PostCard from '../../components/PostCard.astro';
+import { siteConfig } from '../../config/site';
+import { getAllPublishedTags, getPublishedPosts } from '../../lib/posts';
+import { normalizeTags } from '../../lib/validation';
+
+const rawQuery = Astro.url.searchParams.get('q')?.trim().slice(0, 120) ?? '';
+const rawTag = Astro.url.searchParams.get('tag')?.trim() ?? '';
+const activeTag = rawTag ? (normalizeTags(rawTag)[0] ?? '') : '';
+const parsedPage = Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10);
+const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+const [result, allTags] = await Promise.all([
+  getPublishedPosts({
+    page: currentPage,
+    pageSize: siteConfig.postsPerPage,
+    tag: activeTag || undefined,
+    query: rawQuery || undefined,
+  }),
+  getAllPublishedTags(),
+]);
+
+const hasFilters = Boolean(rawQuery || activeTag);
+---
+
+<BaseLayout
+  title="Articles"
+  description={`Browse all published IT Support articles, diagnostics guides, and technical notes on ${siteConfig.name}.`}
+  canonicalPath="/blog"
+>
+  <section class="mx-auto max-w-5xl px-4 pt-12 pb-6 sm:px-6">
+    <header class="max-w-2xl">
+      <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-100">
+        Articles
+      </h1>
+      <p class="mt-2 text-base text-zinc-600 dark:text-zinc-400">
+        Search and filter field-tested IT Support tutorials, diagnostic commands, and
+        systems administration write-ups.
+      </p>
+    </header>
+
+    <form
+      method="get"
+      action="/blog"
+      class="mt-6 flex flex-col gap-3 sm:flex-row"
+      role="search"
+    >
+      <div class="relative flex-1">
+        <label for="blog-search" class="sr-only">Search articles</label>
+        <input
+          id="blog-search"
+          type="search"
+          name="q"
+          value={rawQuery}
+          maxlength="120"
+          placeholder="Search by title, summary, or command (e.g., DNS, PowerShell, BitLocker)..."
+          class="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+        />
+      </div>
+
+      {activeTag && <input type="hidden" name="tag" value={activeTag} />}
+
+      <div class="flex items-center gap-2">
+        <button
+          type="submit"
+          class="inline-flex cursor-pointer items-center justify-center rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Search
+        </button>
+        {hasFilters && (
+          <a
+            href="/blog"
+            class="inline-flex items-center justify-center rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+          >
+            Reset
+          </a>
+        )}
+      </div>
+    </form>
+
+    {allTags.length > 0 && (
+      <div class="mt-5 flex flex-wrap items-center gap-2">
+        <a
+          href={rawQuery ? `/blog?q=${encodeURIComponent(rawQuery)}` : '/blog'}
+          class:list={[
+            'rounded-full border px-3 py-1 text-xs font-medium transition',
+            !activeTag
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100',
+          ]}
+        >
+          All Tags
+        </a>
+        {allTags.map((item) => {
+          const isSelected = activeTag === item.tag;
+          const params = new URLSearchParams();
+          if (rawQuery) params.set('q', rawQuery);
+          params.set('tag', item.tag);
+          return (
+            <a
+              href={`/blog?${params.toString()}`}
+              class:list={[
+                'rounded-full border px-3 py-1 text-xs font-medium transition',
+                isSelected
+                  ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-zinc-950'
+                  : 'border-zinc-200 text-zinc-600 hover:border-sky-300 hover:text-sky-700 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-sky-700 dark:hover:text-sky-300',
+              ]}
+            >
+              #{item.tag} <span class="opacity-70">({item.count})</span>
+            </a>
+          );
+        })}
+      </div>
+    )}
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+      <p>
+        Showing <strong class="font-semibold text-zinc-800 dark:text-zinc-200">{result.items.length}</strong> of{' '}
+        <strong class="font-semibold text-zinc-800 dark:text-zinc-200">{result.total}</strong>{' '}
+        {result.total === 1 ? 'article' : 'articles'}
+        {rawQuery && (
+          <span>
+            {' '}matching <code class="rounded bg-zinc-100 px-1.5 py-0.5 text-xs dark:bg-zinc-800">{rawQuery}</code>
+          </span>
+        )}
+        {activeTag && (
+          <span>
+            {' '}in <strong class="text-sky-600 dark:text-sky-400">#{activeTag}</strong>
+          </span>
+        )}
+      </p>
+      {result.totalPages > 1 && (
+        <p class="text-xs">
+          Page {result.page} of {result.totalPages}
+        </p>
+      )}
+    </div>
+
+    {result.items.length > 0 ? (
+      <div class="mt-5 grid gap-5">
+        {result.items.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    ) : (
+      <div class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-800">
+        <p class="text-base font-medium text-zinc-800 dark:text-zinc-200">
+          No matching articles found.
+        </p>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          Try a broader search term or clear your active tag filter.
+        </p>
+        {hasFilters && (
+          <a
+            href="/blog"
+            class="mt-4 inline-flex items-center rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            Clear Filters
+          </a>
+        )}
+      </div>
+    )}
+
+    <Pagination
+      currentPage={result.page}
+      totalPages={result.totalPages}
+      basePath="/blog"
+      queryParams={{
+        q: rawQuery || undefined,
+        tag: activeTag || undefined,
+      }}
+    />
+  </section>
+</BaseLayout>

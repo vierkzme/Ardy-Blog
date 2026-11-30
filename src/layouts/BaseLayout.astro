@@ -1,0 +1,281 @@
+---
+import '../styles/global.css';
+import { getSiteUrl, siteConfig } from '../config/site';
+import { safeJsonLd } from '../lib/http';
+
+export interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: Date | null;
+  modifiedTime?: Date | null;
+  tags?: string[];
+  jsonLd?: Record<string, unknown>;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  canonicalPath,
+  ogType = 'website',
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  jsonLd,
+  noindex = false,
+} = Astro.props;
+
+const { cspNonce } = Astro.locals;
+const siteUrl = getSiteUrl(Astro.url.origin);
+const resolvedPath = canonicalPath ?? Astro.url.pathname;
+const canonicalUrl = `${siteUrl}${resolvedPath.startsWith('/') ? resolvedPath : `/${resolvedPath}`}`;
+const pageTitle = title ? `${title} | ${siteConfig.name}` : siteConfig.name;
+const currentPath = Astro.url.pathname;
+const currentYear = new Date().getFullYear();
+
+const navLinks = [
+  { href: '/', label: 'Home', active: currentPath === '/' },
+  {
+    href: '/blog',
+    label: 'Articles',
+    active: currentPath === '/blog' || currentPath.startsWith('/blog/'),
+  },
+  {
+    href: '/tags',
+    label: 'Tags',
+    active: currentPath === '/tags' || currentPath.startsWith('/tags/'),
+  },
+  { href: '/about', label: 'About', active: currentPath === '/about' },
+];
+---
+
+<!doctype html>
+<html lang={siteConfig.language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline nonce={cspNonce}>
+      (() => {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const isDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch {
+          // Ignore storage restrictions
+        }
+      })();
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={siteConfig.author} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${siteConfig.name} RSS Feed`}
+      href={`${siteUrl}/rss.xml`}
+    />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {ogType === 'article' && publishedTime && (
+      <meta property="article:published_time" content={publishedTime.toISOString()} />
+    )}
+    {ogType === 'article' && modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime.toISOString()} />
+    )}
+    {ogType === 'article' &&
+      tags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    {jsonLd && (
+      <script
+        is:inline
+        type="application/ld+json"
+        nonce={cspNonce}
+        set:html={safeJsonLd(jsonLd)}
+      />
+    )}
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
+      <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <a
+          href="/"
+          class="group inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-zinc-900 transition hover:text-sky-600 dark:text-zinc-100 dark:hover:text-sky-400"
+        >
+          <span
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 font-mono text-xs font-bold text-sky-400 transition group-hover:bg-sky-600 group-hover:text-white dark:bg-zinc-800"
+            aria-hidden="true"
+          >
+            &gt;_
+          </span>
+          <span>{siteConfig.name}</span>
+        </a>
+
+        <div class="flex items-center gap-1 sm:gap-2">
+          <nav aria-label="Primary navigation" class="hidden items-center gap-1 sm:flex">
+            {navLinks.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                class:list={[
+                  'rounded-lg px-3 py-1.5 text-sm font-medium transition',
+                  item.active
+                    ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
+                    : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100',
+                ]}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Toggle dark and light theme"
+            title="Toggle theme"
+            class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          >
+            <!-- Moon icon shown in light mode -->
+            <svg
+              class="h-4 w-4 dark:hidden"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <!-- Sun icon shown in dark mode -->
+            <svg
+              class="hidden h-4 w-4 dark:block"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+          </button>
+
+          <button
+            id="mobile-menu-toggle"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-500 sm:hidden dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          >
+            <svg
+              class="h-4 w-4"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav
+        id="mobile-menu"
+        aria-label="Mobile navigation"
+        class="hidden border-t border-zinc-200 bg-white px-4 py-3 sm:hidden dark:border-zinc-800 dark:bg-zinc-950"
+      >
+        <div class="flex flex-col gap-1">
+          {navLinks.map((item) => (
+            <a
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              class:list={[
+                'rounded-lg px-3 py-2 text-sm font-medium transition',
+                item.active
+                  ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100',
+              ]}
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="mt-20 border-t border-zinc-200 dark:border-zinc-800">
+      <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-zinc-400">
+        <div>
+          <p class="font-medium text-zinc-700 dark:text-zinc-300">
+            &copy; {currentYear} {siteConfig.author}
+          </p>
+          <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-500">
+            {siteConfig.name} &mdash; Practical IT Support &amp; Infrastructure Notes
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
+          <a href="/blog" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+            Articles
+          </a>
+          <a href="/tags" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+            Tags
+          </a>
+          <a href="/about" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+            About
+          </a>
+          <a href="/rss.xml" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+            RSS Feed
+          </a>
+          <a href="/sitemap.xml" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+            Sitemap
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline defer src="/scripts/site-ui.js"></script>
+  </body>
+</html>

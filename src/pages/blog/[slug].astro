@@ -1,0 +1,182 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import { formatDate, getSiteUrl, siteConfig } from '../../config/site';
+import { renderMarkdown } from '../../lib/markdown';
+import { getPublishedPostBySlug } from '../../lib/posts';
+
+const slug = Astro.params.slug?.trim() ?? '';
+const post = slug ? await getPublishedPostBySlug(slug) : null;
+
+if (!post) {
+  Astro.response.status = 404;
+}
+
+const rendered = post ? renderMarkdown(post.content) : null;
+const displayDate = post ? (post.publishedAt ?? post.createdAt) : null;
+const showUpdatedDate =
+  post &&
+  displayDate &&
+  post.updatedAt.getTime() - displayDate.getTime() > 60_000;
+
+const siteUrl = getSiteUrl(Astro.url.origin);
+const articleJsonLd = post
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.excerpt,
+      datePublished: (post.publishedAt ?? post.createdAt).toISOString(),
+      dateModified: post.updatedAt.toISOString(),
+      inLanguage: 'en-US',
+      keywords: post.tags.join(', '),
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': `${siteUrl}/blog/${post.slug}`,
+      },
+      author: {
+        '@type': 'Person',
+        name: siteConfig.author,
+      },
+      publisher: {
+        '@type': 'Person',
+        name: siteConfig.author,
+      },
+    }
+  : undefined;
+---
+
+{post && rendered && displayDate ? (
+  <BaseLayout
+    title={post.title}
+    description={post.excerpt}
+    canonicalPath={`/blog/${post.slug}`}
+    ogType="article"
+    publishedTime={post.publishedAt ?? post.createdAt}
+    modifiedTime={post.updatedAt}
+    tags={post.tags}
+    jsonLd={articleJsonLd}
+  >
+    <article class="mx-auto max-w-5xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-zinc-500 dark:text-zinc-400">
+        <a href="/" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+          Home
+        </a>
+        <span class="mx-2" aria-hidden="true">/</span>
+        <a href="/blog" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+          Articles
+        </a>
+      </nav>
+
+      <header class="max-w-3xl border-b border-zinc-200 pb-8 dark:border-zinc-800">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <time datetime={displayDate.toISOString()}>{formatDate(displayDate)}</time>
+          <span aria-hidden="true">&middot;</span>
+          <span>{rendered.readingTimeMinutes} min read</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>By {siteConfig.author}</span>
+        </div>
+
+        <h1 class="mt-3 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-100">
+          {post.title}
+        </h1>
+
+        <p class="mt-4 text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">
+          {post.excerpt}
+        </p>
+
+        {showUpdatedDate && (
+          <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-500">
+            Last updated on{' '}
+            <time datetime={post.updatedAt.toISOString()}>
+              {formatDate(post.updatedAt)}
+            </time>
+          </p>
+        )}
+
+        {post.tags.length > 0 && (
+          <div class="mt-5 flex flex-wrap gap-2">
+            {post.tags.map((tag) => (
+              <a
+                href={`/tags/${encodeURIComponent(tag)}`}
+                class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-sky-700 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div
+        class:list={[
+          'mt-8 grid gap-10',
+          rendered.toc.length > 0 ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : 'max-w-3xl',
+        ]}
+      >
+        <div class="min-w-0">
+          <TableOfContents items={rendered.toc} variant="mobile" />
+
+          <div
+            id="article-content"
+            class="article-prose prose prose-zinc max-w-none dark:prose-invert prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-sky-600 hover:prose-a:text-sky-700 dark:prose-a:text-sky-400 dark:hover:prose-a:text-sky-300 prose-pre:my-0 prose-img:rounded-xl"
+            set:html={rendered.html}
+          />
+
+          <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+            <a
+              href="/blog"
+              class="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              <span aria-hidden="true">&larr;</span>
+              Back to all articles
+            </a>
+
+            <a
+              href="/rss.xml"
+              class="inline-flex items-center gap-1.5 text-sm font-medium text-sky-600 transition hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
+            >
+              Subscribe via RSS
+            </a>
+          </div>
+        </div>
+
+        {rendered.toc.length > 0 && (
+          <TableOfContents items={rendered.toc} variant="desktop" />
+        )}
+      </div>
+    </article>
+
+    <script is:inline defer src="/scripts/code-copy.js"></script>
+  </BaseLayout>
+) : (
+  <BaseLayout
+    title="Article Not Found"
+    description="The article you requested could not be found."
+    noindex={true}
+  >
+    <section class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <p class="font-mono text-sm font-semibold text-sky-600 dark:text-sky-400">404</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+        Article Not Found
+      </h1>
+      <p class="mt-3 text-base text-zinc-600 dark:text-zinc-400">
+        This article does not exist or has not been published yet.
+      </p>
+      <div class="mt-7 flex items-center justify-center gap-3">
+        <a
+          href="/blog"
+          class="inline-flex items-center rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Browse Articles
+        </a>
+        <a
+          href="/"
+          class="inline-flex items-center rounded-xl border border-zinc-200 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+        >
+          Go Home
+        </a>
+      </div>
+    </section>
+  </BaseLayout>
+)}

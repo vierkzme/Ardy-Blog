@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../config/site';
+---
+
+<BaseLayout
+  title="About"
+  description="Saya Ardy Nugroho, Lulusan IT Informatika"
+  canonicalPath="/about"
+>
+  <section class="mx-auto max-w-3xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
+    <p class="font-mono text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+      About the Author
+    </p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-100">
+      {siteConfig.author}
+    </h1>
+    <p class="mt-2 text-base font-medium text-zinc-500 dark:text-zinc-400">
+      {siteConfig.authorRole}
+    </p>
+
+    <div class="prose prose-zinc mt-8 max-w-none dark:prose-invert">
+      <p>Saya Ardy Nugroho, Lulusan IT Informatika</p>
+    </div>
+
+    <div class="mt-10 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        Stay Updated
+      </h2>
+      <p class="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+        Follow new posts without algorithms or trackers using the built-in RSS feed, or
+        explore the full archive by topic.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <a
+          href="/blog"
+          class="inline-flex items-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Read Articles
+        </a>
+        <a
+          href="/rss.xml"
+          class="inline-flex items-center rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+        >
+          Subscribe to RSS
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

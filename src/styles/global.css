@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@plugin "@tailwindcss/typography";
+
+@layer base {
+  html {
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Arial,
+      sans-serif;
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-white text-zinc-900 antialiased selection:bg-sky-100 selection:text-sky-900 dark:bg-zinc-950 dark:text-zinc-100 dark:selection:bg-sky-900/60 dark:selection:text-sky-100;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family:
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      "Liberation Mono",
+      "Courier New",
+      monospace;
+  }
+}
+
+/* Heading anchor scroll offset below sticky navbar */
+.article-prose :is(h1, h2, h3, h4) {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Refined code blocks with header and Copy Code button */
+.article-prose .code-block {
+  @apply my-6 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-800;
+}
+
+.article-prose .code-block-header {
+  @apply flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-400;
+}
+
+.article-prose .code-block-lang {
+  @apply font-mono uppercase tracking-wider text-zinc-400;
+}
+
+.article-prose .copy-code-btn {
+  @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-500;
+}
+
+.article-prose .copy-code-btn.copied {
+  @apply border-emerald-600/60 bg-emerald-950/80 text-emerald-300;
+}
+
+.article-prose .code-block pre {
+  @apply m-0 overflow-x-auto rounded-none bg-transparent p-4 text-sm leading-relaxed text-zinc-100;
+}
+
+.article-prose .code-block pre code {
+  @apply bg-transparent p-0 text-inherit before:content-none after:content-none;
+}
+
+.article-prose :not(pre) > code {
+  @apply rounded bg-zinc-100 px-1.5 py-0.5 text-[0.875em] font-medium text-zinc-800 before:content-none after:content-none dark:bg-zinc-800 dark:text-zinc-200;
+}
+
+dialog::backdrop {
+  background-color: rgb(9 9 11 / 0.65);
+  backdrop-filter: blur(2px);
+}

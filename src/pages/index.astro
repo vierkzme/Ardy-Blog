@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { getSiteUrl, siteConfig } from '../config/site';
+import { getAllPublishedTags, getLatestPublishedPosts } from '../lib/posts';
+
+const [latestPosts, topTags] = await Promise.all([
+  getLatestPublishedPosts(siteConfig.latestPostsCount),
+  getAllPublishedTags(),
+]);
+
+const siteUrl = getSiteUrl(Astro.url.origin);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: siteConfig.name,
+  description: siteConfig.description,
+  url: siteUrl,
+  inLanguage: 'en-US',
+  author: {
+    '@type': 'Person',
+    name: siteConfig.author,
+  },
+};
+---
+
+<BaseLayout
+  description={siteConfig.description}
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-5xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16">
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700 dark:border-sky-900/80 dark:bg-sky-950/50 dark:text-sky-300">
+        <span class="h-1.5 w-1.5 rounded-full bg-sky-500" aria-hidden="true"></span>
+        IT Support &amp; Infrastructure Field Notes
+      </div>
+
+      <h1 class="mt-5 text-3xl font-bold tracking-tight text-zinc-900 sm:text-5xl dark:text-zinc-100">
+        Hi, I&apos;m {siteConfig.author}.
+      </h1>
+
+      <p class="mt-4 text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">
+        An IT Informatics graduate writing clear, hands-on guides on
+        <strong class="font-semibold text-zinc-900 dark:text-zinc-200">IT Support</strong>—from
+        network troubleshooting and Windows/Linux diagnostics to helpdesk workflows
+        and everyday endpoint security.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a
+          href="/blog"
+          class="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Browse All Articles
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+        <a
+          href="/about"
+          class="inline-flex items-center rounded-xl border border-zinc-200 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+        >
+          About Me
+        </a>
+      </div>
+
+      {topTags.length > 0 && (
+        <div class="mt-8 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            Topics:
+          </span>
+          {topTags.slice(0, 6).map((item) => (
+            <a
+              href={`/tags/${encodeURIComponent(item.tag)}`}
+              class="rounded-full border border-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-600 transition hover:border-sky-300 hover:text-sky-700 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-sky-700 dark:hover:text-sky-300"
+            >
+              #{item.tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <div class="flex items-end justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+          Latest Articles
+        </h2>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          Recent troubleshooting walkthroughs, scripts, and IT Support best practices.
+        </p>
+      </div>
+      <a
+        href="/blog"
+        class="hidden text-sm font-medium text-sky-600 transition hover:text-sky-700 sm:inline-flex sm:items-center sm:gap-1 dark:text-sky-400 dark:hover:text-sky-300"
+      >
+        View archive
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    {latestPosts.length > 0 ? (
+      <div class="mt-6 grid gap-5">
+        {latestPosts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    ) : (
+      <div class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-800">
+        <p class="text-base font-medium text-zinc-700 dark:text-zinc-300">
+          No published articles yet.
+        </p>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          Check back soon for practical IT Support guides and field notes.
+        </p>
+      </div>
+    )}
+
+    {latestPosts.length > 0 && (
+      <div class="mt-8 text-center sm:hidden">
+        <a
+          href="/blog"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400"
+        >
+          View all articles
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    )}
+  </section>
+</BaseLayout>

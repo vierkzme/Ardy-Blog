@@ -1,0 +1,292 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { formatShortDate } from '../../config/site';
+import { getAllPostsAdmin } from '../../lib/posts';
+
+const rawStatus = Astro.url.searchParams.get('status');
+const statusFilter =
+  rawStatus === 'published' || rawStatus === 'draft' ? rawStatus : 'all';
+const searchQuery = Astro.url.searchParams.get('q')?.trim().slice(0, 120) ?? '';
+
+const { items: posts, stats } = await getAllPostsAdmin({
+  status: statusFilter,
+  query: searchQuery || undefined,
+});
+
+const tabs = [
+  { key: 'all', label: 'All', count: stats.total },
+  { key: 'published', label: 'Published', count: stats.published },
+  { key: 'draft', label: 'Drafts', count: stats.draft },
+] as const;
+---
+
+<AdminLayout title="Dashboard">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-100">
+        Articles Dashboard
+      </h1>
+      <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        Create, edit, publish, and manage all articles on your blog.
+      </p>
+    </div>
+
+    <a
+      href="/admin/new"
+      class="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+    >
+      <span aria-hidden="true">+</span>
+      New Article
+    </a>
+  </div>
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        Total Articles
+      </p>
+      <p class="mt-2 text-3xl font-bold text-zinc-900 dark:text-zinc-100">{stats.total}</p>
+    </div>
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <p class="text-xs font-medium uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+        Published
+      </p>
+      <p class="mt-2 text-3xl font-bold text-zinc-900 dark:text-zinc-100">
+        {stats.published}
+      </p>
+    </div>
+    <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <p class="text-xs font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400">
+        Drafts
+      </p>
+      <p class="mt-2 text-3xl font-bold text-zinc-900 dark:text-zinc-100">{stats.draft}</p>
+    </div>
+  </div>
+
+  <div
+    id="dashboard-feedback"
+    role="status"
+    class="mt-6 hidden rounded-xl border px-4 py-3 text-sm font-medium"
+  >
+  </div>
+
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-wrap items-center gap-1.5">
+      {tabs.map((tab) => {
+        const params = new URLSearchParams();
+        if (tab.key !== 'all') params.set('status', tab.key);
+        if (searchQuery) params.set('q', searchQuery);
+        const qs = params.toString();
+        const href = qs ? `/admin?${qs}` : '/admin';
+        const isActive = statusFilter === tab.key;
+        return (
+          <a
+            href={href}
+            class:list={[
+              'rounded-lg px-3 py-1.5 text-sm font-medium transition',
+              isActive
+                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
+            ]}
+          >
+            {tab.label} <span class="opacity-75">({tab.count})</span>
+          </a>
+        );
+      })}
+    </div>
+
+    <form method="get" action="/admin" class="flex items-center gap-2">
+      {statusFilter !== 'all' && (
+        <input type="hidden" name="status" value={statusFilter} />
+      )}
+      <label for="admin-search" class="sr-only">Filter articles</label>
+      <input
+        id="admin-search"
+        type="search"
+        name="q"
+        value={searchQuery}
+        placeholder="Filter by title or slug..."
+        class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:w-64 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+      />
+      <button
+        type="submit"
+        class="cursor-pointer rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        Filter
+      </button>
+    </form>
+  </div>
+
+  <div class="mt-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900/50">
+    {posts.length > 0 ? (
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-zinc-200 bg-zinc-50/80 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <th class="px-5 py-3.5">Article</th>
+              <th class="px-4 py-3.5">Status</th>
+              <th class="hidden px-4 py-3.5 md:table-cell">Date</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {posts.map((post) => (
+              <tr class="transition hover:bg-zinc-50/60 dark:hover:bg-zinc-900/80">
+                <td class="px-5 py-4">
+                  <div class="font-semibold text-zinc-900 dark:text-zinc-100">
+                    <a
+                      href={`/admin/edit/${post.id}`}
+                      class="transition hover:text-sky-600 dark:hover:text-sky-400"
+                    >
+                      {post.title}
+                    </a>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <code class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono dark:bg-zinc-800">
+                      /blog/{post.slug}
+                    </code>
+                    {post.status === 'published' && (
+                      <a
+                        href={`/blog/${post.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-medium text-sky-600 hover:underline dark:text-sky-400"
+                      >
+                        View live &nearr;
+                      </a>
+                    )}
+                  </div>
+                </td>
+
+                <td class="px-4 py-4 whitespace-nowrap">
+                  <span
+                    class:list={[
+                      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                      post.status === 'published'
+                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900'
+                        : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900',
+                    ]}
+                  >
+                    <span
+                      class:list={[
+                        'h-1.5 w-1.5 rounded-full',
+                        post.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500',
+                      ]}
+                      aria-hidden="true"
+                    />
+                    {post.status === 'published' ? 'Published' : 'Draft'}
+                  </span>
+                </td>
+
+                <td class="hidden px-4 py-4 whitespace-nowrap text-xs text-zinc-500 md:table-cell dark:text-zinc-400">
+                  {post.publishedAt ? (
+                    <div>
+                      <span class="font-medium text-zinc-700 dark:text-zinc-300">
+                        Published
+                      </span>{' '}
+                      {formatShortDate(post.publishedAt)}
+                    </div>
+                  ) : (
+                    <div>
+                      <span class="font-medium text-zinc-700 dark:text-zinc-300">
+                        Updated
+                      </span>{' '}
+                      {formatShortDate(post.updatedAt)}
+                    </div>
+                  )}
+                </td>
+
+                <td class="px-5 py-4 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <a
+                      href={`/admin/edit/${post.id}`}
+                      class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    >
+                      Edit
+                    </a>
+
+                    <button
+                      type="button"
+                      data-action="toggle-status"
+                      data-post-id={String(post.id)}
+                      data-next-status={post.status === 'published' ? 'draft' : 'published'}
+                      class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-sky-800 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                    >
+                      {post.status === 'published' ? 'Unpublish' : 'Publish'}
+                    </button>
+
+                    <button
+                      type="button"
+                      data-action="delete-post"
+                      data-post-id={String(post.id)}
+                      data-post-title={post.title}
+                      class="cursor-pointer rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <div class="p-12 text-center">
+        <p class="text-base font-medium text-zinc-800 dark:text-zinc-200">
+          No articles match your current filter.
+        </p>
+        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          Start writing a new IT Support article or clear your search filter.
+        </p>
+        <div class="mt-5 flex justify-center gap-3">
+          <a
+            href="/admin/new"
+            class="inline-flex items-center rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            Create New Article
+          </a>
+          {(statusFilter !== 'all' || searchQuery) && (
+            <a
+              href="/admin"
+              class="inline-flex items-center rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            >
+              Reset Filter
+            </a>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+
+  <!-- Confirmation Dialog for Article Deletion -->
+  <dialog
+    id="delete-confirm-dialog"
+    class="m-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+  >
+    <h2 class="text-lg font-semibold">Delete Article</h2>
+    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+      Are you sure you want to permanently delete{' '}
+      <strong id="delete-target-title" class="text-zinc-900 dark:text-zinc-100"></strong>?
+      This action cannot be undone.
+    </p>
+    <div class="mt-6 flex justify-end gap-2">
+      <button
+        id="delete-cancel-btn"
+        type="button"
+        class="cursor-pointer rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        Cancel
+      </button>
+      <button
+        id="delete-confirm-btn"
+        type="button"
+        class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+      >
+        Delete Permanently
+      </button>
+    </div>
+  </dialog>
+
+  <script is:inline defer src="/scripts/admin-dashboard.js"></script>
+</AdminLayout>

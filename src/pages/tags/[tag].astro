@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Pagination from '../../components/Pagination.astro';
+import PostCard from '../../components/PostCard.astro';
+import { siteConfig } from '../../config/site';
+import { getPublishedPosts } from '../../lib/posts';
+import { normalizeTags } from '../../lib/validation';
+
+const rawParam = Astro.params.tag ?? '';
+const normalizedTag = normalizeTags(decodeURIComponent(rawParam))[0] ?? '';
+
+const parsedPage = Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10);
+const currentPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+const result = normalizedTag
+  ? await getPublishedPosts({
+      page: currentPage,
+      pageSize: siteConfig.postsPerPage,
+      tag: normalizedTag,
+    })
+  : { items: [], total: 0, page: 1, pageSize: siteConfig.postsPerPage, totalPages: 1 };
+
+const found = Boolean(normalizedTag && result.total > 0);
+if (!found) {
+  Astro.response.status = 404;
+}
+---
+
+{found ? (
+  <BaseLayout
+    title={`#${normalizedTag}`}
+    description={`Published articles tagged #${normalizedTag} on ${siteConfig.name}.`}
+    canonicalPath={`/tags/${encodeURIComponent(normalizedTag)}`}
+  >
+    <section class="mx-auto max-w-5xl px-4 pt-12 pb-8 sm:px-6">
+      <nav aria-label="Breadcrumb" class="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
+        <a href="/tags" class="transition hover:text-zinc-900 dark:hover:text-zinc-100">
+          All Tags
+        </a>
+        <span class="mx-2" aria-hidden="true">/</span>
+        <span class="text-zinc-800 dark:text-zinc-200">#{normalizedTag}</span>
+      </nav>
+
+      <header class="border-b border-zinc-200 pb-6 dark:border-zinc-800">
+        <h1 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-100">
+          #{normalizedTag}
+        </h1>
+        <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+          {result.total} published {result.total === 1 ? 'article' : 'articles'} tagged with{' '}
+          <strong class="text-zinc-800 dark:text-zinc-200">#{normalizedTag}</strong>.
+        </p>
+      </header>
+
+      <div class="mt-6 grid gap-5">
+        {result.items.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+
+      <Pagination
+        currentPage={result.page}
+        totalPages={result.totalPages}
+        basePath={`/tags/${encodeURIComponent(normalizedTag)}`}
+      />
+    </section>
+  </BaseLayout>
+) : (
+  <BaseLayout
+    title="Tag Not Found"
+    description="No published articles were found for this tag."
+    noindex={true}
+  >
+    <section class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <p class="font-mono text-sm font-semibold text-sky-600 dark:text-sky-400">404</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+        Tag Not Found
+      </h1>
+      <p class="mt-3 text-base text-zinc-600 dark:text-zinc-400">
+        There are no published articles under this tag yet.
+      </p>
+      <div class="mt-7 flex items-center justify-center gap-3">
+        <a
+          href="/tags"
+          class="inline-flex items-center rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Browse All Tags
+        </a>
+        <a
+          href="/blog"
+          class="inline-flex items-center rounded-xl border border-zinc-200 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+        >
+          All Articles
+        </a>
+      </div>
+    </section>
+  </BaseLayout>
+)}

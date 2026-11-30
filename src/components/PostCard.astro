@@ -1,0 +1,53 @@
+---
+import { formatDate } from '../config/site';
+import type { PostSummary } from '../lib/posts';
+
+export interface Props {
+  post: PostSummary;
+}
+
+const { post } = Astro.props;
+const displayDate = post.publishedAt ?? post.createdAt;
+---
+
+<article class="group rounded-2xl border border-zinc-200/90 bg-white p-6 transition hover:border-zinc-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-zinc-700">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+    <time datetime={displayDate.toISOString()}>{formatDate(displayDate)}</time>
+    <span aria-hidden="true">&middot;</span>
+    <span>{post.readingTimeMinutes} min read</span>
+  </div>
+
+  <h2 class="mt-2.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+    <a
+      href={`/blog/${post.slug}`}
+      class="transition hover:text-sky-600 dark:hover:text-sky-400"
+    >
+      {post.title}
+    </a>
+  </h2>
+
+  <p class="mt-2.5 leading-relaxed text-zinc-600 dark:text-zinc-400">
+    {post.excerpt}
+  </p>
+
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-1.5">
+      {post.tags.map((tag) => (
+        <a
+          href={`/tags/${encodeURIComponent(tag)}`}
+          class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-zinc-300 dark:hover:border-sky-700 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+        >
+          #{tag}
+        </a>
+      ))}
+    </div>
+
+    <a
+      href={`/blog/${post.slug}`}
+      class="inline-flex items-center gap-1 text-sm font-medium text-sky-600 transition group-hover:translate-x-0.5 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
+    >
+      Read article
+      <span aria-hidden="true">&rarr;</span>
+    </a>
+  </div>
+</article>
