@@ -68,20 +68,19 @@ Development mode:
 npm run dev
 ```
 
-Production build & standalone Node server:
+Production build (outputs `.vercel/output` via `@astrojs/vercel`):
 
 ```bash
 npm run build
-npm run start
 ```
 
-Open `http://localhost:4321` for the public blog and `http://localhost:4321/admin/login` for the admin dashboard.
+Open `http://localhost:4321` during `npm run dev` for the public blog and `http://localhost:4321/admin/login` for the admin dashboard.
 
 > **Note for testing production builds locally over plain HTTP:**
-> Session cookies enforce the `Secure` flag by default in production (`npm run start`). Modern browsers treat `http://localhost` as a secure context, but if you test via plain HTTP on a non-localhost IP or CLI HTTP client without TLS, set `COOKIE_SECURE="false"` temporarily in `.env` (never disable `Secure` in real HTTPS production).
+> Session cookies enforce the `Secure` flag by default in production. Modern browsers treat `http://localhost` as a secure context, but if you test via plain HTTP on a non-localhost IP or CLI HTTP client without TLS, set `COOKIE_SECURE="false"` temporarily in `.env` (never disable `Secure` in real HTTPS production).
 
-## Deploying to Turso / VPS / Cloudflare / Vercel
+## Deploying to Vercel + Turso
 
-- **Turso (Managed LibSQL)**: Set `DATABASE_URL="libsql://your-db.turso.io"` and `DATABASE_AUTH_TOKEN="your-token"` in `.env`, then run `npm run db:migrate` and `npm run seed`.
-- **Reverse Proxy (Nginx / Caddy / Cloudflare)**: Set `TRUST_PROXY="true"` and `SITE_URL="https://yourdomain.com"` so client IP rate limiting and origin checks work accurately behind HTTPS termination.
-- **Adapter Portability**: Swap `@astrojs/node` in `astro.config.mjs` with `@astrojs/vercel` or `@astrojs/cloudflare` if you prefer serverless deployment.
+1. **Turso (Managed LibSQL)**: Set `DATABASE_URL="libsql://your-db.turso.io"` and `DATABASE_AUTH_TOKEN="your-token"` in `.env`, then run `npm run db:migrate` and `npm run seed`.
+2. **Vercel Environment Variables**: Set `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `SITE_URL` (e.g., `https://ardy-blog.vercel.app`), `TRUST_PROXY="true"`, `SITE_NAME`, and `AUTHOR_NAME`.
+3. **Adapter Portability**: Swap `@astrojs/vercel` in `astro.config.mjs` with `@astrojs/node` or `@astrojs/cloudflare` if deploying to a standalone VPS or Cloudflare Workers.
