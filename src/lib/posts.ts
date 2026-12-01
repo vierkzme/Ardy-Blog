@@ -16,6 +16,7 @@ export interface PostSummary {
   title: string;
   slug: string;
   excerpt: string;
+  coverImage: string | null;
   content: string;
   tags: string[];
   status: PostStatus;
@@ -57,6 +58,7 @@ export function toPostSummary(row: Post): PostSummary {
     title: row.title,
     slug: row.slug,
     excerpt: row.excerpt,
+    coverImage: row.coverImage ?? null,
     content: row.content,
     tags: parseTagsJson(row.tags),
     status: row.status,
@@ -275,6 +277,7 @@ export async function createPost(input: PostPayloadInput): Promise<PostSummary> 
         title: input.title,
         slug: input.slug,
         excerpt: input.excerpt,
+        coverImage: input.coverImage,
         content: input.content,
         tags: JSON.stringify(input.tags),
         status: input.status,
@@ -317,6 +320,7 @@ export async function updatePost(
         title: input.title,
         slug: input.slug,
         excerpt: input.excerpt,
+        coverImage: input.coverImage,
         content: input.content,
         tags: JSON.stringify(input.tags),
         status: input.status,

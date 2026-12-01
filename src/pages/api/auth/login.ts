@@ -13,8 +13,15 @@ import {
 import { createSession, setSessionCookie } from '../../../lib/session';
 import { formatZodErrors, loginSchema } from '../../../lib/validation';
 
-export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
-  const clientIp = getClientIp(request, clientAddress);
+export const POST: APIRoute = async (context) => {
+  const { request, cookies } = context;
+  let safeClientAddress: string | undefined;
+  try {
+    safeClientAddress = context.clientAddress;
+  } catch {
+    safeClientAddress = undefined;
+  }
+  const clientIp = getClientIp(request, safeClientAddress);
   const limitStatus = checkLoginRateLimit(clientIp);
 
   if (!limitStatus.allowed) {

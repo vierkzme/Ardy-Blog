@@ -81,6 +81,10 @@
   @apply rounded bg-zinc-100 px-1.5 py-0.5 text-[0.875em] font-medium text-zinc-800 before:content-none after:content-none dark:bg-zinc-800 dark:text-zinc-200;
 }
 
+.article-prose img {
+  @apply my-6 max-w-full rounded-xl border border-zinc-200 shadow-xs dark:border-zinc-800;
+}
+
 dialog::backdrop {
   background-color: rgb(9 9 11 / 0.65);
   backdrop-filter: blur(2px);

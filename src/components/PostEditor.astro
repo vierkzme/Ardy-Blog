@@ -11,6 +11,7 @@ const isEdit = mode === 'edit' && Boolean(post);
 const initialTitle = post?.title ?? '';
 const initialSlug = post?.slug ?? '';
 const initialExcerpt = post?.excerpt ?? '';
+const initialCoverImage = post?.coverImage ?? '';
 const initialTags = post?.tags.join(', ') ?? '';
 const initialStatus = post?.status ?? 'draft';
 const initialContent = post?.content ?? '';
@@ -23,6 +24,7 @@ const toolbarItems = [
   { key: 'inline-code', label: 'Code', title: 'Inline code' },
   { key: 'code-block', label: 'Code Block', title: 'Fenced code block' },
   { key: 'link', label: 'Link', title: 'Insert link' },
+  { key: 'image', label: 'Image URL', title: 'Insert image by URL' },
   { key: 'quote', label: 'Quote', title: 'Blockquote' },
   { key: 'list', label: 'List', title: 'Bullet list' },
 ] as const;
@@ -179,6 +181,63 @@ const toolbarItems = [
     </div>
 
     <div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label for="post-cover-image" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          Cover Image <span class="text-xs font-normal text-zinc-500">(optional, PNG/JPG/WebP/GIF up to 2 MB)</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="cover-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            class="hidden"
+          />
+          <button
+            id="cover-upload-btn"
+            type="button"
+            class="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            Upload Cover
+          </button>
+          <button
+            id="cover-remove-btn"
+            type="button"
+            class:list={[
+              'cursor-pointer rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/50',
+              !initialCoverImage && 'hidden',
+            ]}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+      <input
+        id="post-cover-image"
+        name="coverImage"
+        type="text"
+        maxlength="500"
+        value={initialCoverImage}
+        placeholder="https://example.com/cover.png or /api/images/..."
+        class="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+      />
+      <div
+        id="cover-preview-wrap"
+        class:list={[
+          'mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950',
+          !initialCoverImage && 'hidden',
+        ]}
+      >
+        <img
+          id="cover-preview-img"
+          src={initialCoverImage || undefined}
+          alt="Cover image preview"
+          class="max-h-48 w-full object-cover"
+        />
+      </div>
+      <p id="error-coverImage" class="mt-1 hidden text-xs text-red-600 dark:text-red-400"></p>
+    </div>
+
+    <div>
       <label for="post-tags" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
         Tags <span class="text-xs font-normal text-zinc-500">(comma-separated, up to 10)</span>
       </label>
@@ -209,6 +268,21 @@ const toolbarItems = [
             {item.label}
           </button>
         ))}
+
+        <input
+          id="inline-file-input"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          class="hidden"
+        />
+        <button
+          id="inline-upload-btn"
+          type="button"
+          title="Upload image from computer (PNG/JPG/WebP/GIF, max 2 MB)"
+          class="cursor-pointer rounded-md border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/70"
+        >
+          Upload Image
+        </button>
       </div>
 
       <div class="flex items-center gap-3">
@@ -242,6 +316,15 @@ const toolbarItems = [
       </div>
     </div>
 
+    <div
+      id="upload-status-bar"
+      class="flex items-center justify-between border-b border-zinc-200/70 bg-zinc-50/40 px-4 py-1.5 text-xs text-zinc-500 dark:border-zinc-800/70 dark:bg-zinc-950/40 dark:text-zinc-400"
+    >
+      <span id="upload-status">
+        Tip: You can also paste screenshots (Ctrl+V) or drag &amp; drop PNG/JPG/WebP/GIF images (max 2 MB) into the editor.
+      </span>
+    </div>
+
     <div id="editor-panes" class="grid grid-cols-1 divide-y divide-zinc-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-zinc-800">
       <div id="write-pane" class="flex flex-col">
         <label for="post-content" class="sr-only">Article Markdown Content</label>
@@ -250,7 +333,7 @@ const toolbarItems = [
           name="content"
           rows="20"
           required
-          placeholder="Write your article in Markdown... Use ## headings for automatic Table of Contents and fenced ```powershell blocks for code snippets."
+          placeholder="Write your article in Markdown... Use ## headings for automatic Table of Contents, fenced ```powershell blocks for code snippets, or paste/upload images."
           class="min-h-[28rem] w-full flex-1 resize-y bg-white p-4 font-mono text-sm leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:bg-zinc-950 dark:text-zinc-100"
         >{initialContent}</textarea>
       </div>
@@ -273,6 +356,35 @@ const toolbarItems = [
 
     <p id="error-content" class="hidden border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"></p>
   </div>
+
+  <!-- Uploaded Media Library Drawer -->
+  <details
+    id="media-drawer"
+    class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50"
+  >
+    <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <span>Uploaded Images Library</span>
+      <span class="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+        Click to browse, insert, or delete uploaded images
+      </span>
+    </summary>
+
+    <div class="mt-4 flex items-center justify-between gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+      <p id="media-status" class="text-xs text-zinc-500 dark:text-zinc-400">
+        Images are stored securely in your database (max 2 MB each).
+      </p>
+      <button
+        id="media-refresh-btn"
+        type="button"
+        class="cursor-pointer rounded-lg border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <div id="media-grid" class="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+    </div>
+  </details>
 </form>
 
 {isEdit && (

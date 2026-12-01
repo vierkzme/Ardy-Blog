@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -29,6 +29,7 @@ export const posts = sqliteTable(
     title: text('title').notNull(),
     slug: text('slug').notNull().unique(),
     excerpt: text('excerpt').notNull(),
+    coverImage: text('cover_image'),
     content: text('content').notNull(),
     tags: text('tags').notNull().default('[]'),
     status: text('status', { enum: ['draft', 'published'] })
@@ -44,9 +45,23 @@ export const posts = sqliteTable(
   ],
 );
 
+export const images = sqliteTable(
+  'images',
+  {
+    id: text('id').primaryKey(),
+    filename: text('filename').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    data: blob('data', { mode: 'buffer' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('images_created_at_idx').on(table.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 export type PostStatus = 'draft' | 'published';
+export type StoredImage = typeof images.$inferSelect;

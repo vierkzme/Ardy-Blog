@@ -20,12 +20,19 @@ const showUpdatedDate =
   post.updatedAt.getTime() - displayDate.getTime() > 60_000;
 
 const siteUrl = getSiteUrl(Astro.url.origin);
+const resolvedCoverImage = post?.coverImage
+  ? post.coverImage.startsWith('/')
+    ? `${siteUrl}${post.coverImage}`
+    : post.coverImage
+  : undefined;
+
 const articleJsonLd = post
   ? {
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',
       headline: post.title,
       description: post.excerpt,
+      ...(resolvedCoverImage ? { image: resolvedCoverImage } : {}),
       datePublished: (post.publishedAt ?? post.createdAt).toISOString(),
       dateModified: post.updatedAt.toISOString(),
       inLanguage: 'en-US',
@@ -52,6 +59,7 @@ const articleJsonLd = post
     description={post.excerpt}
     canonicalPath={`/blog/${post.slug}`}
     ogType="article"
+    ogImage={post.coverImage}
     publishedTime={post.publishedAt ?? post.createdAt}
     modifiedTime={post.updatedAt}
     tags={post.tags}
@@ -107,6 +115,16 @@ const articleJsonLd = post
           </div>
         )}
       </header>
+
+      {post.coverImage && (
+        <figure class="mt-8 max-w-3xl overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+          <img
+            src={post.coverImage}
+            alt={post.title}
+            class="max-h-[28rem] w-full object-cover"
+          />
+        </figure>
+      )}
 
       <div
         class:list={[

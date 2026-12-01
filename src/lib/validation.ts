@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidCoverImageUrl } from './image-validation';
 
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const TAG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -70,6 +71,19 @@ export const postPayloadSchema = z.object({
     .trim()
     .min(1, 'Summary is required.')
     .max(500, 'Summary must be at most 500 characters.'),
+  coverImage: z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((value) => {
+      const trimmed = typeof value === 'string' ? value.trim() : '';
+      return trimmed.length > 0 ? trimmed : null;
+    })
+    .refine((value) => value === null || value.length <= 500, {
+      message: 'Cover image URL must be at most 500 characters.',
+    })
+    .refine((value) => value === null || isValidCoverImageUrl(value), {
+      message:
+        'Cover image must be a valid https:// URL or an uploaded /api/images/... path.',
+    }),
   content: z
     .string()
     .trim()
